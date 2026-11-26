@@ -202,7 +202,7 @@
                 </form>
                 {% endif %}
                 
-                {% if 'Bebidas' in p[2] or 'alcohol' in p[2].lower() %}
+                {% if 'Bebidas' in p[2] or 'alcohol' in p[2].lower() or p[2] == 'Cervezas' or 'cerveza' in p[1].lower() or p[1] in ['FATAY', 'KEBBE', 'HUMUS', 'Deditos Nuez', 'Deditos Pistacho', 'Papas fritas (combo)'] %}
                 <form method="POST" action="/productos">
                     <input type="hidden" name="accion" value="reponer">
                     <input type="hidden" name="producto_id" value="{{ p[0] }}">
