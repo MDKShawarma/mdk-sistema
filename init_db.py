@@ -273,6 +273,27 @@ def inicializar_base_datos():
         print(f"OK: {len(ingredientes)} ingredientes cargados")
 
     # ============================
+    # BLINDAJE DE COLUMNAS NUEVAS
+    # ============================
+    try:
+        cursor.execute("ALTER TABLE productos ADD COLUMN precio_pedidosya REAL DEFAULT 0")
+        print("OK: Columna precio_pedidosya agregada")
+    except sqlite3.OperationalError:
+        pass  # Ya existe, no hacemos nada
+        
+    try:
+        cursor.execute("ALTER TABLE ventas ADD COLUMN monto_efectivo REAL DEFAULT 0")
+        print("OK: Columna monto_efectivo agregada")
+    except sqlite3.OperationalError:
+        pass
+        
+    try:
+        cursor.execute("ALTER TABLE ventas ADD COLUMN monto_mercadopago REAL DEFAULT 0")
+        print("OK: Columna monto_mercadopago agregada")
+    except sqlite3.OperationalError:
+        pass
+
+    # ============================
     # CERRAR
     # ============================
     conn.close()
