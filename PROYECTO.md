@@ -825,3 +825,42 @@ puntos de fidelidad, informes y contabilidad. Funciona 24/7 en DonWeb.
 - ✅ **Servidor nuevo:** RackNerd `198.44.125.27` (puerto 22, root).
 - ✅ **Servidor viejo (DonWeb):** `149.50.154.101` (puerto 5028) — pendiente de baja.
 - ✅ **DNS:** Cloudflare (`rene.ns.cloudflare.com` / `saanvi.ns.cloudflare.com`).
+
+---
+
+## ACTUALIZACIÓN 27/11/2026 (HORARIO OPERATIVO Y BLINDAJE DE BASE DE DATOS)
+
+### ✅ Regla del Horario Operativo (Corte a las 11 AM)
+- **Problema histórico:** Cuando la empleada hacía el cierre de caja o cobraba después de la medianoche (ej: 1:00 AM), el sistema guardaba esa plata con la fecha del día siguiente, descuadrando el informe y la caja.
+- **Solución definitiva:** Se modificó el motor del sistema (`app.py`) para que **reste 11 horas a todas las fechas de guardado**.
+  - El horario comercial ahora se rige de **11:00 AM a 23:59 PM**.
+  - Si se cobra a las 02:00 AM, se guarda como del día anterior.
+  - Si se cobra a las 10:59 AM, se guarda como del día anterior.
+  - Aplica para ventas, cierres de caja y gastos.
+
+### ✅ Blindaje total de la Base de Datos (`mdk.db`)
+- **Problema:** El archivo `mdk.db` estaba subido a GitHub por error. Cada vez que hacíamos un `git reset --hard` o `git pull`, se sobrescribía con una versión de prueba vieja, perdiendo ventas y productos reales.
+- **Solución:**
+  1. Se eliminó `mdk.db` de GitHub (`git rm --cached`) y se agregó al `.gitignore`.
+  2. Para actualizar el servidor sin perder datos, ahora se usa el **"truco del salvavidas"**:
+     `cp mdk.db /tmp/mdk_salvavidas.db && git fetch origin && git reset --hard origin/main && cp /tmp/mdk_salvavidas.db mdk.db`
+  3. Se blindó el `init_db.py` para que cree automáticamente las columnas `precio_pedidosya`, `monto_efectivo` y `monto_mercadopago` si faltan, sin romper el sistema.
+
+### ✅ Precios de PedidosYa
+- Se volvió a eliminar el multiplicador del **27.85%** en `app.py` (el `git reset` lo había restaurado por error).
+- Ahora el sistema usa estrictamente la columna `precio_pedidosya` que se carga a mano desde Productos (si no hay precio cargado, cobra el de mostrador).
+
+### ✅ Botón "Reponer" en Productos
+- Se agregó el botón "➕ Reponer" a las 4 cervezas (Rubia, IPA, Roja, Negra) y a "Papas fritas (combo)".
+
+### 📌 Pendientes
+1. **Actualizar `PROYECTO.md`** y subir a GitHub.
+2. **Instalar NSSM** en la compu del negocio (para que el puente de la impresora arranque solo con Windows).
+3. **Herramienta de Gestión de Reputación** (evaluar comentarios con IA).
+4. **Integración con PedidosYa** (esperando credenciales por mail).
+
+### 🛑 Reglas (Siguen vigentes)
+- ❌ **Nunca `git add .`** → siempre `git add archivo_especifico`.
+- ❌ **Nunca usar `git reset --hard` en el servidor sin el "truco del salvavidas"** → borra la base de datos real.
+- ✅ Verificar sintaxis antes de reiniciar: `python3 -c "import ast; ast.parse(open('app.py', encoding='utf-8').read()); print('SINTAXIS OK')"`.
+- ✅ Si `git status` abre el visor `less`, usar `git --no-pager status` o apretar `q` para salir.
