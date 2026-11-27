@@ -114,7 +114,7 @@ def verificar_cierre_obligatorio():
         if (ahora.hour * 60 + ahora.minute) >= (99 * 60 + 30):
             conn = get_db()
             cursor = conn.cursor()
-            cursor.execute("SELECT COUNT(*) FROM cierres_caja WHERE fecha = date('now')")
+            cursor.execute("SELECT COUNT(*) FROM cierres_caja WHERE fecha = date('now', '-11 hours')")
             ya_cerro = cursor.fetchone()[0] > 0
             conn.close()
             if not ya_cerro:
@@ -138,11 +138,11 @@ def cierre_caja():
     conn = get_db()
     cursor = conn.cursor()
     es_dueno = (session.get('rol') == 'dueno')
-    cursor.execute("SELECT * FROM cierres_caja WHERE fecha = date('now')")
+    cursor.execute("SELECT * FROM cierres_caja WHERE fecha = date('now', '-11 hours')")
     cierre_existente = cursor.fetchone()
-    cursor.execute("SELECT COALESCE(SUM(total), 0) FROM ventas WHERE date(fecha) = date('now') AND metodo_pago = 'efectivo'")
+    cursor.execute("SELECT COALESCE(SUM(total), 0) FROM ventas WHERE date(fecha) = date('now', '-11 hours') AND metodo_pago = 'efectivo'")
     efectivo_esperado = cursor.fetchone()[0]
-    cursor.execute("SELECT COALESCE(SUM(total), 0) FROM ventas WHERE date(fecha) = date('now') AND metodo_pago = 'mercadopago'")
+    cursor.execute("SELECT COALESCE(SUM(total), 0) FROM ventas WHERE date(fecha) = date('now', '-11 hours') AND metodo_pago = 'mercadopago'")
     mercadopago_esperado = cursor.fetchone()[0]
     
     if request.method == 'POST' and not cierre_existente:
@@ -153,9 +153,9 @@ def cierre_caja():
             observaciones = request.form.get('observaciones', '')
             total_esperado = efectivo_esperado + mercadopago_esperado
             total_contado = efectivo_contado + mercadopago_contado
-            cursor.execute('''INSERT INTO cierres_caja (fecha, efectivo_esperado, efectivo_contado, mercadopago_esperado, mercadopago_contado, diferencia_efectivo, diferencia_mercadopago, total_esperado, total_contado, diferencia_total, observaciones) VALUES (date('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''', (efectivo_esperado, efectivo_contado, mercadopago_esperado, mercadopago_contado, efectivo_contado - efectivo_esperado, mercadopago_contado - mercadopago_esperado, total_esperado, total_contado, total_contado - total_esperado, observaciones))
+            cursor.execute('''INSERT INTO cierres_caja (fecha, efectivo_esperado, efectivo_contado, mercadopago_esperado, mercadopago_contado, diferencia_efectivo, diferencia_mercadopago, total_esperado, total_contado, diferencia_total, observaciones) VALUES (date('now', '-11 hours'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''', (efectivo_esperado, efectivo_contado, mercadopago_esperado, mercadopago_contado, efectivo_contado - efectivo_esperado, mercadopago_contado - mercadopago_esperado, total_esperado, total_contado, total_contado - total_esperado, observaciones))
             conn.commit()
-            cursor.execute("SELECT * FROM cierres_caja WHERE fecha = date('now')")
+            cursor.execute("SELECT * FROM cierres_caja WHERE fecha = date('now', '-11 hours')")
             cierre_existente = cursor.fetchone()
         except: pass
         
@@ -183,9 +183,9 @@ def inicio():
         return redirect(url_for('pedido_cliente'))
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT COALESCE(SUM(total), 0) FROM ventas WHERE date(fecha) = date('now')")
+    cursor.execute("SELECT COALESCE(SUM(total), 0) FROM ventas WHERE date(fecha) = date('now', '-11 hours')")
     ventas_hoy = cursor.fetchone()[0]
-    cursor.execute("SELECT COUNT(*) FROM ventas WHERE date(fecha) = date('now')")
+    cursor.execute("SELECT COUNT(*) FROM ventas WHERE date(fecha) = date('now', '-11 hours')")
     pedidos_hoy = cursor.fetchone()[0]
     cursor.execute("SELECT SUM(monto_mensual) / 16 FROM gastos_fijos")
     gasto_diario = cursor.fetchone()[0]
@@ -348,7 +348,7 @@ def ventas():
                 producto = cursor.fetchone()
                 
                 if origen == 'pedidosya':
-                    precio_unitario = round(producto[1] * 1.2785, 2)
+                    precio_unitario = producto[2] if producto[2] > 0 else producto[1]
                     item['precio'] = precio_unitario
                 else:
                     precio_unitario = producto[1]
@@ -359,7 +359,7 @@ def ventas():
                 if descuento_aplicado > 0:
                     notas_completas += (" | " if notas_completas else "") + f"Descuento puntos: ${descuento_aplicado}"
                 
-                cursor.execute('''INSERT INTO ventas (producto_id, cantidad, total, metodo_pago, notas, cliente_id, tipo_origen, numero_pedido, impreso, monto_efectivo, monto_mercadopago) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)''', (producto_id, cantidad, total_item, metodo_pago, notas_completas, cliente_id if cliente_id else None, origen, numero_pedido, monto_efectivo, monto_mercadopago))
+                cursor.execute('''INSERT INTO ventas (producto_id, cantidad, total, metodo_pago, notas, cliente_id, tipo_origen, numero_pedido, impreso, monto_efectivo, monto_mercadopago, fecha) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, datetime('now', '-11 hours'))''', (producto_id, cantidad, total_item, metodo_pago, notas_completas, cliente_id if cliente_id else None, origen, numero_pedido, monto_efectivo, monto_mercadopago))
                 
                 if item['nombre'].lower() == 'x mayor':
                     continue
@@ -389,7 +389,7 @@ def ventas():
                 if fila_cli:
                     nombre_cliente = fila_cli[0]
             comanda = {'pedido_id': numero_pedido, 'fecha': datetime.now().strftime('%Y-%m-%d %H:%M:%S'), 'productos_comanda': carrito, 'total': total_general, 'descuento': descuento_aplicado, 'metodo_pago': metodo_pago, 'cliente': nombre_cliente}
-    cursor.execute('''SELECT v.id, p.nombre, v.cantidad, v.total, v.metodo_pago, v.notas, v.fecha, c.nombre as cliente_nombre FROM ventas v JOIN productos p ON v.producto_id = p.id LEFT JOIN clientes c ON v.cliente_id = c.id WHERE date(v.fecha) = date('now') ORDER BY v.fecha DESC''')
+    cursor.execute('''SELECT v.id, p.nombre, v.cantidad, v.total, v.metodo_pago, v.notas, v.fecha, c.nombre as cliente_nombre FROM ventas v JOIN productos p ON v.producto_id = p.id LEFT JOIN clientes c ON v.cliente_id = c.id WHERE date(v.fecha) = date('now', '-11 hours') ORDER BY v.fecha DESC''')
     ventas = cursor.fetchall()
     cursor.execute("SELECT id, nombre, precio, categoria FROM productos WHERE categoria != 'Oculto'")
     productos_raw = cursor.fetchall()
@@ -436,9 +436,9 @@ def gastos():
         if concepto and monto and categoria:
             cursor.execute('INSERT INTO gastos (concepto, monto, categoria) VALUES (?, ?, ?)', (concepto, float(monto), categoria))
             conn.commit()
-    cursor.execute('''SELECT id, concepto, monto, categoria, fecha FROM gastos WHERE date(fecha) = date('now') ORDER BY fecha DESC''')
+    cursor.execute('''SELECT id, concepto, monto, categoria, fecha FROM gastos WHERE date(fecha) = date('now', '-11 hours') ORDER BY fecha DESC''')
     gastos = cursor.fetchall()
-    cursor.execute("SELECT COALESCE(SUM(monto), 0) FROM gastos WHERE date(fecha) = date('now')")
+    cursor.execute("SELECT COALESCE(SUM(monto), 0) FROM gastos WHERE date(fecha) = date('now', '-11 hours')")
     total_gastos = cursor.fetchone()[0]
     conn.close()
     return render_template('gastos.html', gastos=gastos, total_gastos=total_gastos, empleado=es_empleado())
@@ -481,7 +481,7 @@ def contador():
     cursor = conn.cursor()
     cursor.execute("SELECT COALESCE(SUM(total), 0) FROM ventas WHERE strftime('%m', fecha) = strftime('%m', 'now')")
     ingresos_mes = cursor.fetchone()[0]
-    cursor.execute("SELECT COALESCE(SUM(total), 0) FROM ventas WHERE date(fecha) = date('now')")
+    cursor.execute("SELECT COALESCE(SUM(total), 0) FROM ventas WHERE date(fecha) = date('now', '-11 hours')")
     ingresos_hoy = cursor.fetchone()[0]
     cursor.execute("SELECT SUM(monto_mensual) FROM gastos_fijos")
     gastos_fijos_val = cursor.fetchone()[0] or 0
@@ -501,7 +501,7 @@ def contador():
 def informe():
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT COALESCE(SUM(total), 0) FROM ventas WHERE date(fecha) = date('now')")
+    cursor.execute("SELECT COALESCE(SUM(total), 0) FROM ventas WHERE date(fecha) = date('now', '-11 hours')")
     ventas_hoy = cursor.fetchone()[0]
     cursor.execute("SELECT COALESCE(SUM(total), 0) FROM ventas WHERE date(fecha) = date('now', '-1 day')")
     ventas_ayer = cursor.fetchone()[0]
@@ -555,7 +555,7 @@ def informe():
             'cierre': cierre_info,
             'productos': [{'nombre': p[0], 'cantidad': p[1], 'total': p[2]} for p in productos]
         })
-    cursor.execute("SELECT COALESCE(SUM(total), 0), COUNT(DISTINCT numero_pedido) FROM ventas WHERE tipo_origen = 'pedidosya' AND date(fecha) = date('now')")
+    cursor.execute("SELECT COALESCE(SUM(total), 0), COUNT(DISTINCT numero_pedido) FROM ventas WHERE tipo_origen = 'pedidosya' AND date(fecha) = date('now', '-11 hours')")
     fila_py = cursor.fetchone()
     py_vendido = fila_py[0]
     py_pedidos = fila_py[1]
@@ -906,7 +906,7 @@ def nuevo_pedido():
 
     cursor.execute("""
         SELECT COUNT(*) FROM ventas 
-        WHERE date(fecha) = date('now') 
+        WHERE date(fecha) = date('now', '-11 hours') 
         AND tipo_origen = 'qr' 
         AND impreso = 0
     """)
@@ -1020,7 +1020,7 @@ def marketing():
             SELECT p.nombre 
             FROM ventas v 
             JOIN productos p ON v.producto_id = p.id 
-            WHERE date(v.fecha) = date('now') 
+            WHERE date(v.fecha) = date('now', '-11 hours') 
             GROUP BY p.id 
             ORDER BY SUM(v.cantidad) DESC 
             LIMIT 1
