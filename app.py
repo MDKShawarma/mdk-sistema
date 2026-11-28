@@ -1092,5 +1092,53 @@ def eliminar_receta(receta_id):
     conn.close()
     return redirect(url_for('recetas'))
 
+
+@app.route('/sociedad', methods=['GET', 'POST'])
+@login_requerido
+def sociedad():
+    conn = get_db()
+    cursor = conn.cursor()
+    
+    if request.method == 'POST':
+        mes = request.form.get('mes')
+        retiro_eze = float(request.form.get('retiro_eze') or 0)
+        retiro_sergio = float(request.form.get('retiro_sergio') or 0)
+        cursor.execute("UPDATE sociedad SET retiro_eze = ?, retiro_sergio = ? WHERE mes = ?", (retiro_eze, retiro_sergio, mes))
+        conn.commit()
+        return redirect(url_for('sociedad'))
+
+    cursor.execute("SELECT id, mes, facturacion, gastos, peya, retiro_eze, retiro_sergio FROM sociedad ORDER BY id")
+    datos = cursor.fetchall()
+    conn.close()
+    
+    historial = []
+    totales = {'facturacion': 0, 'gastos': 0, 'neto': 0, 'eze_corresponde': 0, 'eze_retiro': 0, 'eze_dif': 0, 'sergio_corresponde': 0, 'sergio_retiro': 0, 'sergio_dif': 0}
+    
+    for d in datos:
+        neto = d[2] - d[3]
+        eze_corr = neto * 0.40
+        eze_dif = d[5] - eze_corr
+        sergio_corr = neto * 0.60
+        sergio_dif = d[6] - sergio_corr
+        
+        historial.append({
+            'id': d[0], 'mes': d[1], 'facturacion': d[2], 'gastos': d[3], 'peya': d[4],
+            'neto': neto, 'eze_corr': eze_corr, 'eze_retiro': d[5], 'eze_dif': eze_dif,
+            'sergio_corr': sergio_corr, 'sergio_retiro': d[6], 'sergio_dif': sergio_dif
+        })
+        
+        totales['facturacion'] += d[2]
+        totales['gastos'] += d[3]
+        totales['neto'] += neto
+        totales['eze_corresponde'] += eze_corr
+        totales['eze_retiro'] += d[5]
+        totales['eze_dif'] += eze_dif
+        totales['sergio_corresponde'] += sergio_corr
+        totales['sergio_retiro'] += d[6]
+        totales['sergio_dif'] += sergio_dif
+
+    return render_template('sociedad.html', historial=historial, totales=totales)
+
 if __name__ == '__main__':
+
     app.run(host='0.0.0.0', port=5000, debug=False, threaded=True)
