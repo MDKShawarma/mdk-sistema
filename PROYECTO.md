@@ -864,3 +864,35 @@ puntos de fidelidad, informes y contabilidad. Funciona 24/7 en DonWeb.
 - ❌ **Nunca usar `git reset --hard` en el servidor sin el "truco del salvavidas"** → borra la base de datos real.
 - ✅ Verificar sintaxis antes de reiniciar: `python3 -c "import ast; ast.parse(open('app.py', encoding='utf-8').read()); print('SINTAXIS OK')"`.
 - ✅ Si `git status` abre el visor `less`, usar `git --no-pager status` o apretar `q` para salir.
+
+---
+
+## ACTUALIZACIÓN 27/11/2026 (MÓDULO SOCIEDAD Y FIX DEFINITIVO DE HORA)
+
+### ✅ Nuevo Módulo: "🤝 Sociedad" (Reparto de Ganancias)
+- Se creó una nueva pestaña en el sistema llamada **Sociedad** (`/sociedad`) para calcular el reparto financiero entre Sergio (60%) y Ezequiel (40%).
+- Se cargaron los datos históricos de Junio a Octubre 2026 (Facturación, Gastos, Pe.Ya y Retiros).
+- La pantalla calcula automáticamente:
+  - **Neto:** Facturación - Gastos.
+  - **Ezequiel (40%):** Lo que le corresponde, lo que retiró y la diferencia (si la sociedad le debe o si retiró de más).
+  - **Sergio (60%):** Lo que te corresponde y tu diferencia.
+- **Cálculo automático para el futuro:** Se agregó un botón para crear un mes nuevo (ej: Diciembre 2026). El sistema va a buscar automáticamente las ventas, los gastos (variables + fijos) y PedidosYa de la base de datos y va a hacer la cuenta solo. (A partir de Diciembre se usará esta función).
+
+### ✅ Fix Definitivo de Hora y Fechas (El problema de UTC)
+- **Problema:** El servidor (Linux) usa la hora UTC por defecto. Al intentar ajustar las fechas, se estaba restando mal y las ventas de la tarde aparecían en la madrugada (o desaparecían de la pantalla).
+- **Solución:** Se creó la función `get_fecha_operativa()` en `app.py`. Ahora el sistema usa la hora real de Argentina. Si se vende después de medianoche (antes de las 11:00 AM), se le resta 1 día a la fecha, pero mantiene la hora real.
+- **Pantalla de Ventas:** Se modificó la consulta SQL de la ruta `/ventas` para que busque por la `fecha_operativa` y no por `date('now')` (que buscaba en hora UTC).
+
+### ✅ Fix de Error 500 (IndexError) en Ventas
+- **Problema:** Al confirmar una venta, el sistema tiraba Error 500 porque la consulta SQL de la venta no incluía la columna `precio_pedidosya`, y el código intentaba leerla.
+- **Solución:** Se corrigió la consulta para que traiga las 3 columnas (`nombre, precio, precio_pedidosya`).
+
+### ✅ Confirmación de Reglas Críticas
+- **Base de datos protegida:** El archivo `mdk.db` sigue fuera de GitHub y se usa el "truco del salvavidas" para actualizar el servidor.
+- **Historial limpio:** El sistema arranca oficialmente el 26/11/2026.
+
+### 📌 Pendientes
+1. **Instalar NSSM** en la compu del negocio (para que el puente de la impresora arranque solo con Windows).
+2. **Herramienta de Gestión de Reputación** (evaluar comentarios con IA).
+3. **Integración con PedidosYa** (esperando credenciales por mail).
+4. **Configurar correo en Cloudflare.**
