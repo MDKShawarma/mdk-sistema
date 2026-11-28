@@ -1100,11 +1100,34 @@ def sociedad():
     cursor = conn.cursor()
     
     if request.method == 'POST':
-        mes = request.form.get('mes')
-        retiro_eze = float(request.form.get('retiro_eze') or 0)
-        retiro_sergio = float(request.form.get('retiro_sergio') or 0)
-        cursor.execute("UPDATE sociedad SET retiro_eze = ?, retiro_sergio = ? WHERE mes = ?", (retiro_eze, retiro_sergio, mes))
-        conn.commit()
+        accion = request.form.get('accion')
+        if accion == 'nuevo_mes':
+            mes_nombre = request.form.get('mes_nombre')
+            anio_mes = request.form.get('anio_mes')
+            
+            # 1. Facturacion total del mes
+            cursor.execute("SELECT COALESCE(SUM(total), 0) FROM ventas WHERE strftime('%Y-%m', fecha) = ?", (anio_mes,))
+            facturacion = cursor.fetchone()[0]
+            
+            # 2. Gastos (Variables + Fijos)
+            cursor.execute("SELECT COALESCE(SUM(monto), 0) FROM gastos WHERE strftime('%Y-%m', fecha) = ?", (anio_mes,))
+            gastos_var = cursor.fetchone()[0]
+            cursor.execute("SELECT COALESCE(SUM(monto_mensual), 0) FROM gastos_fijos")
+            gastos_fijos = cursor.fetchone()[0]
+            gastos_total = gastos_var + gastos_fijos
+            
+            # 3. Pe.Ya del mes
+            cursor.execute("SELECT COALESCE(SUM(total), 0) FROM ventas WHERE strftime('%Y-%m', fecha) = ? AND (LOWER(metodo_pago) = 'pedidosya' OR tipo_origen = 'pedidosya')", (anio_mes,))
+            peya = cursor.fetchone()[0]
+            
+            cursor.execute("INSERT OR REPLACE INTO sociedad (mes, facturacion, gastos, peya) VALUES (?, ?, ?, ?)", (mes_nombre, facturacion, gastos_total, peya))
+            conn.commit()
+        else:
+            mes = request.form.get('mes')
+            retiro_eze = float(request.form.get('retiro_eze') or 0)
+            retiro_sergio = float(request.form.get('retiro_sergio') or 0)
+            cursor.execute("UPDATE sociedad SET retiro_eze = ?, retiro_sergio = ? WHERE mes = ?", (retiro_eze, retiro_sergio, mes))
+            conn.commit()
         return redirect(url_for('sociedad'))
 
     cursor.execute("SELECT id, mes, facturacion, gastos, peya, retiro_eze, retiro_sergio FROM sociedad ORDER BY id")
