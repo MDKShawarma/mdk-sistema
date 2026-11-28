@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sociedad - MDK Shawarma</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .card-sociedad { background: #1e1e1e; border: 2px solid #f4a460; border-radius: 15px; padding: 20px; margin-bottom: 20px; }
+        .tabla-sociedad { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
+        .tabla-sociedad th, .tabla-sociedad td { padding: 10px; text-align: center; border-bottom: 1px solid #333; }
+        .tabla-sociedad th { background: #2a2a2a; color: #f4a460; }
+        .tabla-sociedad tr:hover { background: #2a2a2a; }
+        .verde { color: #4CAF50; font-weight: bold; }
+        .rojo { color: #f44336; font-weight: bold; }
+        .amarillo { color: #ff9800; }
+        .input-retiro { width: 90px; padding: 5px; background: #1a1a1a; color: white; border: 1px solid #555; border-radius: 5px; text-align: right; }
+        .btn-guardar { background: #4CAF50; color: white; border: none; border-radius: 5px; padding: 5px 10px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-logo">
+            <img src="/static/logo.png" alt="MDK Logo">
+            <h2>MDK SHAWARMA</h2>
+        </div>
+        <div class="header-subtitle">Maison du Kebab</div>
+    </div>
+
+    <div class="menu">
+        <a href="/">📊 Panel</a>
+        <a href="/productos">📦 Productos</a>
+        <a href="/ventas">💰 Ventas</a>
+        <a href="/informe">📈 Informe</a>
+        <a href="/sociedad" style="color: #4CAF50; font-weight: bold; border-bottom: 2px solid #4CAF50;">🤝 Sociedad</a>
+        <a href="/marketing">📣 Marketing IA</a>
+        <a href="/cierre_caja">🔒 Cierre de Caja</a>
+    </div>
+
+    <div class="content" style="max-width: 1200px; margin: 0 auto; padding: 20px;">
+        <h1 style="color: #f4a460; text-align: center;">🤝 Resumen Financiero de la Sociedad</h1>
+        <p style="text-align: center; color: #888; margin-bottom: 30px;">Reparto de Ganancias (Ezequiel 40% - Sergio 60%)</p>
+
+        <div class="card-sociedad">
+            <table class="tabla-sociedad">
+                <thead>
+                    <tr>
+                        <th rowspan="2">Mes</th>
+                        <th rowspan="2">Facturación</th>
+                        <th rowspan="2">Gastos</th>
+                        <th rowspan="2">Neto</th>
+                        <th colspan="3" style="border-bottom: 1px solid #444;">EZEQUIEL (40%)</th>
+                        <th colspan="3" style="border-bottom: 1px solid #444;">SERGIO (60%)</th>
+                        <th rowspan="2">Acción</th>
+                    </tr>
+                    <tr>
+                        <th>Le corresponde</th>
+                        <th>Retiró</th>
+                        <th>Diferencia</th>
+                        <th>Le corresponde</th>
+                        <th>Retiró</th>
+                        <th>Diferencia</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for h in historial %}
+                    <tr>
+                        <td><strong>{{ h.mes }}</strong></td>
+                        <td>${{ "%.0f"|format(h.facturacion) }}</td>
+                        <td>${{ "%.0f"|format(h.gastos) }}</td>
+                        <td class="amarillo">${{ "%.0f"|format(h.neto) }}</td>
+                        
+                        <td>${{ "%.0f"|format(h.eze_corr) }}</td>
+                        <td><strong style="color: #2196F3;">${{ "%.0f"|format(h.eze_retiro) }}</strong></td>
+                        <td class="{{ 'verde' if h.eze_dif >= 0 else 'rojo' }}">${{ "%.0f"|format(h.eze_dif) }}</td>
+                        
+                        <td>${{ "%.0f"|format(h.sergio_corr) }}</td>
+                        <td><strong style="color: #2196F3;">${{ "%.0f"|format(h.sergio_retiro) }}</strong></td>
+                        <td class="{{ 'verde' if h.sergio_dif >= 0 else 'rojo' }}">${{ "%.0f"|format(h.sergio_dif) }}</td>
+                        
+                        <td>
+                            <form method="POST" style="display: flex; gap: 5px; align-items: center; justify-content: center;">
+                                <input type="hidden" name="mes" value="{{ h.mes }}">
+                                <input type="number" name="retiro_eze" class="input-retiro" placeholder="Eze" value="{{ h.eze_retiro }}">
+                                <input type="number" name="retiro_sergio" class="input-retiro" placeholder="Sergio" value="{{ h.sergio_retiro }}">
+                                <button type="submit" class="btn-guardar">💾</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr style="background: #2a2a2a; font-weight: bold;">
+                        <td>TOTALES</td>
+                        <td>${{ "%.0f"|format(totales.facturacion) }}</td>
+                        <td>${{ "%.0f"|format(totales.gastos) }}</td>
+                        <td class="amarillo">${{ "%.0f"|format(totales.neto) }}</td>
+                        <td>${{ "%.0f"|format(totales.eze_corresponde) }}</td>
+                        <td>${{ "%.0f"|format(totales.eze_retiro) }}</td>
+                        <td class="{{ 'verde' if totales.eze_dif >= 0 else 'rojo' }}">${{ "%.0f"|format(totales.eze_dif) }}</td>
+                        <td>${{ "%.0f"|format(totales.sergio_corresponde) }}</td>
+                        <td>${{ "%.0f"|format(totales.sergio_retiro) }}</td>
+                        <td class="{{ 'verde' if totales.sergio_dif >= 0 else 'rojo' }}">${{ "%.0f"|format(totales.sergio_dif) }}</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        
+        <div style="text-align: center; margin-top: 30px;">
+            <a href="/" style="background: linear-gradient(135deg, #555, #333); color: white; padding: 15px 30px; border-radius: 12px; text-decoration: none; font-weight: bold;">← Volver al Panel</a>
+        </div>
+    </div>
+</body>
+</html>
