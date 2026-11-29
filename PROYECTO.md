@@ -896,3 +896,31 @@ puntos de fidelidad, informes y contabilidad. Funciona 24/7 en DonWeb.
 2. **Herramienta de Gestión de Reputación** (evaluar comentarios con IA).
 3. **Integración con PedidosYa** (esperando credenciales por mail).
 4. **Configurar correo en Cloudflare.**
+
+---
+
+## ACTUALIZACIÓN 28/11/2026 (PEDIDOSYA CARGADOS Y BACKUP)
+
+### ✅ Carga de PedidosYa (26 y 27 de Noviembre)
+- Se cargaron **11 pedidos de PedidosYa** (25 productos) correspondientes al 26 y 27 de noviembre, extraídos del reporte CSV.
+- Se adaptaron los nombres (ej: "Shawarma golden" -> "shawarma", "Falafel green fresh" -> "FALAFEL").
+- Se descontó el stock de ingredientes correspondiente.
+
+### ✅ Resumen Financiero (26/11 al 28/11)
+- 💵 **Efectivo Local:** $571.600
+- 📱 **MercadoPago Local:** $874.300
+- 🛵 **PedidosYa (Online + Efectivo):** $476.000
+
+### ✅ Backup de Seguridad
+- Se descargó una copia de la base de datos actual en la compu de Sergio: `mdk.db.backup_28-11` (120 KB).
+
+### ⚠️ Nota sobre el Informe Detallado
+- Se intentó modificar el Informe para agregar un buscador y detalle de tickets, pero el código se rompió por un error de sintaxis (comillas).
+- **Solución:** Se restauró el archivo `app.py` con `git checkout app.py`. El sistema volvió a funcionar.
+- **Pendiente:** Volver a intentar la mejora del Informe con un método más seguro (por ejemplo, edición manual con Nano) en la próxima sesión.
+
+### 📌 Pendientes (Próxima sesión)
+1. **Instalar NSSM** en la compu del negocio para que la impresora arranque sola con Windows.
+2. **Configurar correo en Cloudflare.**
+3. **PedidosYa API** (esperando credenciales por mail).
+4. **Mejorar el Informe** (buscador y detalle).
